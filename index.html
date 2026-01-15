@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chopsticks: Secure-Link</title>
+    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;900&display=swap" rel="stylesheet">
+    <style>
+        :root { --c1: #00e5ff; --c2: #ee00ff; --bg: #010103; }
+        body { margin: 0; background: var(--bg); font-family: 'Orbitron'; color: white; overflow: hidden; }
+        #game-container { width: 100vw; height: 100vh; display: grid; grid-template-rows: 60px 1fr 40px 1fr 80px; }
+        #ov-start { position: absolute; inset: 0; background: var(--bg); z-index: 1000; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .play-area { display: flex; justify-content: center; align-items: center; gap: 50px; position: relative; }
+        .hand { width: 120px; height: 160px; transition: 0.2s; }
+        .h-p { fill: #05050a; stroke: var(--c1); stroke-width: 3; }
+        .val { font-size: 50px; font-weight: 900; fill: white; }
+        .selected .h-p { fill: var(--c1); stroke: #fff; }
+        .dead { opacity: 0.1; filter: blur(2px); pointer-events: none; }
+        #fx-p { position: fixed; inset: 0; background: #000; z-index: 2000; display: none; justify-content: center; align-items: center; }
+        #fx-p img { width: 100%; height: 100%; object-fit: cover; animation: s-k 0.1s infinite; }
+        .fx-b { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-size: 150px; display: none; z-index: 500; text-align: center; }
+        .b-t { background: white; color: black; font-size: 18px; padding: 5px 15px; border-radius: 10px; font-weight: bold; position: absolute; top: -30px; left: 50%; transform: translateX(-50%); width: 200px; }
+        .btn { background: var(--c1); border: none; padding: 10px 20px; font-family: 'Orbitron'; cursor: pointer; font-weight: bold; border-radius: 4px; }
+        .btn-s { background: #222; color: #666; margin-top: 10px; font-size: 0.6rem; }
+        @keyframes s-k { 0%{transform:translate(5px,5px)} 50%{transform:translate(-5px,-5px)} }
+        @keyframes a-l { 0%{transform:rotate(0)} 50%{transform:rotate(-40deg) translate(-30px,-20px)} 100%{transform:rotate(0)} }
+        @keyframes a-r { 0%{transform:rotate(0)} 50%{transform:rotate(40deg) translate(30px,-20px)} 100%{transform:rotate(0)} }
+        .sl-l { animation: a-l 0.2s 5; }
+        .sl-r { animation: a-r 0.2s 5; }
+        .hidden { display: none !important; }
+    </style>
+</head>
+<body>
+
+<div id="fx-p"><img id="p-img" src="https://i.imgur.com/G5Y8uVn.jpg"></div>
+
+<div id="game-container">
+    <div id="ov-start">
+        <h1 style="color:var(--c1); margin:0;">CHOPSTICKS_OS</h1>
+        <div style="padding:15px; border:1px solid #333; margin:20px; text-align:center;">
+            <small>NODE:</small><br><span id="my-id">---</span>
+        </div>
+        <input type="text" id="t-id" placeholder="ADDRESS" style="padding:12px; margin-bottom:10px; width:250px; background:#000; border:1px solid #333; color:#fff;">
+        <button onclick="cn()" class="btn">START LINK</button>
+        <input type="file" id="f-in" accept="image/*" class="hidden">
+        <button onclick="document.getElementById('f-in').click()" class="btn btn-s">SYNC PAYLOAD</button>
+    </div>
+
+    <header style="padding:15px; border-bottom:1px solid #111; font-size:10px; color:#444;">CHANNEL_STABILITY: <span id="l-st">0%</span></header>
+
+    <div class="play-area" id="z-opp">
+        <div class="fx-b" id="fx-b-opp"><div class="b-t">STUPID! STUPID!</div>😳</div>
+        <div class="hand" data-s="l"><svg viewBox="0 0 100 150"><path class="h-p" d="M50 5C20 5 5 35 5 75v60c0 10 10 10 15 10h60c5 0 15 0 15-10V75C95 35 75 5 50 5z"/><text x="50" y="105" text-anchor="middle" class="val">1</text></svg></div>
+        <div class="hand" data-s="r"><svg viewBox="0 0 100 150"><path class="h-p" d="M50 5C20 5 5 35 5 75v60c0 10 10 10 15 10h60c5 0 15 0 15-10V75C95 35 75 5 50 5z"/><text x="50" y="105" text-anchor="middle" class="val">1</text></svg></div>
+    </div>
+
+    <div id="msg" style="text-align:center; font-size:12px; color:#333;">IDLE</div>
+
+    <div class="play-area" id="z-loc">
+        <div class="fx-b" id="fx-b-loc"><div class="b-t">STUPID! STUPID!</div>😳</div>
+        <div class="hand" data-s="l" onclick="sh('l')"><svg viewBox="0 0 100 150"><path class="h-p" d="M50 5C20 5 5 35 5 75v60c0 10 10 10 15 10h60c5 0 15 0 15-10V75C95 35 75 5 50 5z"/><text x="50" y="105" text-anchor="middle" class="val">1</text></svg></div>
+        <div class="hand" data-s="r" onclick="sh('r')"><svg viewBox="0 0 100 150"><path class="h-p" d="M50 5C20 5 5 35 5 75v60c0 10 10 10 15 10h60c5 0 15 0 15-10V75C95 35 75 5 50 5z"/><text x="50" y="105" text-anchor="middle" class="val">1</text></svg></div>
+    </div>
+
+    <div style="text-align:center; padding-bottom:10px;"><button id="sp-btn" class="btn" style="background:#111; color:#444;">REDISTRIBUTE</button></div>
+</div>
+
+<script>
+    const p = new Peer();
+    let c, mt = false, sl = null, ci = null;
+    let st = { l: {l:1, r:1}, o: {l:1, r:1} };
+
+    document.getElementById('f-in').onchange = e => {
+        const r = new FileReader();
+        r.onload = () => { ci = r.result; document.getElementById('p-img').src = ci; };
+        r.readAsDataURL(e.target.files[0]);
+    };
+
+    p.on('open', id => document.getElementById('my-id').innerText = id);
+    p.on('connection', x => { c = x; sc(); });
+
+    function cn() { c = p.connect(document.getElementById('t-id').value); mt = true; sc(); }
+
+    function sc() {
+        document.getElementById('ov-start').classList.add('hidden');
+        document.getElementById('l-st').innerText = "100%"; document.getElementById('l-st').style.color = "var(--c1)";
+        c.on('data', d => {
+            if (d.t === 'm') { st.l = d.s.o; st.o = d.s.l; mt = true; rf(); }
+            if (d.t === 'p') { if(d.i) document.getElementById('p-img').src = d.i; document.getElementById('fx-p').style.display='flex'; setTimeout(()=>document.getElementById('fx-p').style.display='none', 1000); }
+            if (d.t === 'b') { run(d.z); }
+        });
+        rf();
+    }
+
+    window.addEventListener('keydown', e => {
+        if (!c) return;
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'p') { e.preventDefault(); c.send({t:'p', i: ci}); }
+        if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); c.send({t:'b', z: 'fx-b-loc'}); run('fx-b-opp'); }
+    });
+
+    function run(z) {
+        const v = document.getElementById(z);
+        const h = document.querySelectorAll('#' + z.replace('fx-b-', 'z-') + ' .hand');
+        v.style.display = 'block'; h[0].classList.add('sl-r'); h[1].classList.add('sl-l');
+        setTimeout(() => { v.style.display = 'none'; h[0].classList.remove('sl-r'); h[1].classList.remove('sl-l'); }, 1500);
+    }
+
+    function sh(s) {
+        if (!mt || st.l[s] === 0) return;
+        sl = s;
+        document.querySelectorAll('#z-loc .hand').forEach(h => h.classList.remove('selected'));
+        event.currentTarget.classList.add('selected');
+    }
+
+    document.querySelectorAll('#z-opp .hand').forEach(h => {
+        h.onclick = () => {
+            if (!mt || !sl) return;
+            let d = h.getAttribute('data-s');
+            st.o[d] = (st.o[d] + st.l[sl]) % 5;
+            mt = false; sl = null; c.send({t:'m', s: st}); rf();
+        };
+    });
+
+    document.getElementById('sp-btn').onclick = () => {
+        if (!mt) return;
+        const {l, r} = st.l;
+        if ((l === 0 || r === 0) && (l + r >= 2)) {
+            st.l.l = Math.floor((l+r)/2); st.l.r = (l+r) - st.l.l;
+            mt = false; c.send({t:'m', s: st}); rf();
+        }
+    };
+
+    function rf() {
+        document.querySelector('#z-loc [data-s="l"] .val').textContent = st.l.l;
+        document.querySelector('#z-loc [data-s="r"] .val').textContent = st.l.r;
+        document.querySelector('#z-opp [data-s="l"] .val').textContent = st.o.l;
+        document.querySelector('#z-opp [data-s="r"] .val').textContent = st.o.r;
+        document.querySelectorAll('.hand').forEach(h => {
+            let j = h.closest('#z-loc') ? 'l' : 'o';
+            h.classList.toggle('dead', st[j][h.getAttribute('data-s')] === 0);
+        });
+        document.getElementById('msg').innerText = mt ? "ACTIVE" : "WAITING";
+    }
+</script>
+</body>
+</html>
